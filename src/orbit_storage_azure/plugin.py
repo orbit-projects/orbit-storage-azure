@@ -58,7 +58,7 @@ class AzureBlobStorePlugin(Plugin):
     async def _check_connection(self, _: Mapping[str, object]) -> ControlResult:
         """Issue one bounded read-only list request without displaying blob names."""
         await self.store.list_page(limit=1)
-        return ControlResult("Azure container listing is available.")
+        return ControlResult(summary="Azure container listing is available.")
 
 
 __all__ = ["AzureBlobStorePlugin"]
