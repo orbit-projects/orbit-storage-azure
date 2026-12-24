@@ -24,8 +24,9 @@ Before publishing a release, review the following evidence for the exact source 
 dependency set:
 
 - Confirm the declared Python range and the hosted CI matrix cover each supported interpreter.
-  Keep package builds and dependency-audit results attached to the release revision; a local run
-  does not replace hosted CI evidence.
+  Keep package builds and dependency-audit results attached to the release revision. CI also
+  installs each built archive into a separate temporary target without resolving dependencies and
+  verifies imports from both; a local run does not replace hosted CI evidence.
 - Check the supported `azure-storage-blob` and `azure-identity` versions against the async methods,
   retry options, and response lifecycle used by this adapter. Update dependency constraints and
   compatibility coverage together when those APIs change.
