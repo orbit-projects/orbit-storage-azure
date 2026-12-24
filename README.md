@@ -7,9 +7,10 @@ select this provider.
 Core integration from `orbit_storage_azure.plugin`.
 
 ```bash
-pip install orbit-storage orbit-storage-azure
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-azure[core]'
+# Run from the Orbit workspace root after checking out these sibling repositories.
+python -m pip install -e ./orbit-storage -e ./orbit-storage-azure
+# For the Core lifecycle plugin, install Core and the optional extra too:
+python -m pip install -e ./orbit-core -e ./orbit-storage -e './orbit-storage-azure[core]'
 ```
 
 ```python
