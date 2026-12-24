@@ -7,7 +7,7 @@
 select this provider.
 
 ```bash
-pip install orbit-storage orbit-storage-azure
+pip install orbit-projects-storage orbit-storage-azure
 # Add the Core lifecycle plugin only when using it:
 pip install 'orbit-storage-azure[core]'
 ```
@@ -60,7 +60,7 @@ The following dependency declarations come from the checked-in manifests. Option
 ### `pyproject.toml`
 - `azure-identity>=1.26,<2`
 - `azure-storage-blob[aio]>=12.31,<13`
-- `orbit-storage>=0.1.0a1,<0.2`
+- `orbit-projects-storage>=0.1.0a1,<0.2`
 - Optional `core` extra: `orbit-core>=0.1.0a1,<0.2` for `AzureBlobStorePlugin`.
 - Development dependencies: Core for lifecycle tests, plus pytest, pytest-asyncio, Ruff, and mypy.
 
