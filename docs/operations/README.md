@@ -17,7 +17,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 select this provider.
 
 ```bash
-pip install orbit-storage orbit-storage-azure
+pip install orbit-projects-storage orbit-storage-azure
 # Add the Core lifecycle plugin only when using it:
 pip install 'orbit-storage-azure[core]'
 ```
