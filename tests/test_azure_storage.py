@@ -63,13 +63,33 @@ class FakeDownloader:
         self.closed = False
 
     def chunks(self) -> AsyncIterator[bytes]:
-        async def iterate() -> AsyncIterator[bytes]:
-            if self.content:
-                yield self.content[:2]
-                if self.content[2:]:
-                    yield self.content[2:]
+        downloader = self
 
-        return iterate()
+        class ChunkIterator:
+            def __init__(self) -> None:
+                self._chunks = iter(
+                    (downloader.content[:2], downloader.content[2:])
+                    if downloader.content
+                    else ()
+                )
+
+            def __aiter__(self) -> ChunkIterator:
+                return self
+
+            async def __anext__(self) -> bytes:
+                while True:
+                    try:
+                        chunk = next(self._chunks)
+                    except StopIteration:
+                        downloader.closed = True
+                        raise StopAsyncIteration from None
+                    if chunk:
+                        return chunk
+
+            async def aclose(self) -> None:
+                downloader.closed = True
+
+        return ChunkIterator()
 
 
 class FakeBlob:
@@ -91,7 +111,9 @@ class FakeBlob:
         if self.name not in self.container.objects:
             raise FakeResponseError(404)
         self.container.download_options = kwargs
-        return FakeDownloader(self.container.payloads[self.name])
+        downloader = FakeDownloader(self.container.payloads[self.name])
+        self.container.last_downloader = downloader
+        return downloader
 
     async def exists(self, **kwargs: Any) -> bool:
         return self.name in self.container.objects
@@ -143,6 +165,7 @@ class FakeContainer:
         self.payloads: dict[str, bytes] = {}
         self.download_options: dict[str, Any] | None = None
         self.last_list_params: dict[str, Any] | None = None
+        self.last_downloader: FakeDownloader | None = None
 
     def get_blob_client(self, blob: str) -> FakeBlob:
         return FakeBlob(self, blob)
@@ -360,6 +383,47 @@ async def test_open_download_holds_a_bounded_transfer_slot_until_stream_close() 
     assert second is not None
     await second.aclose()
     await store.aclose()
+
+
+@pytest.mark.asyncio
+async def test_store_shutdown_closes_open_download_streams() -> None:
+    container = FakeContainer()
+    store, _, service = make_store(container, max_concurrent_transfers=1)
+    await store.put("one", b"one")
+    stored = await store.get("one")
+    assert stored is not None
+
+    await store.aclose()
+
+    assert service.closed
+    assert container.last_downloader is not None and container.last_downloader.closed
+
+
+@pytest.mark.asyncio
+async def test_store_shutdown_waits_for_admitted_upload() -> None:
+    container = FakeContainer()
+    store, _, service = make_store(container, max_concurrent_transfers=1)
+    upload_started = asyncio.Event()
+    release_upload = asyncio.Event()
+    original_upload = container.upload_blob
+
+    async def delayed_upload(name: str, data: Any, **kwargs: Any) -> Any:
+        upload_started.set()
+        await release_upload.wait()
+        return await original_upload(name=name, data=data, **kwargs)
+
+    container.upload_blob = delayed_upload
+    upload = asyncio.create_task(store.put("one", b"one"))
+    await upload_started.wait()
+    shutdown = asyncio.create_task(store.aclose())
+    await asyncio.sleep(0)
+    assert not shutdown.done()
+    assert not service.closed
+
+    release_upload.set()
+    await upload
+    await shutdown
+    assert service.closed
 
 
 @pytest.mark.asyncio

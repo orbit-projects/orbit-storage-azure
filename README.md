@@ -50,8 +50,10 @@ Uploads accept bytes or an async iterable and use the SDK's asynchronous block u
 responses are streamed and must be closed with `async with` or `aclose()`. The adapter requests the
 download with the ETag returned by its metadata lookup, so a concurrent update fails rather than
 pairing new bytes with stale metadata. Azure container listing uses bounded page sizes and opaque
-continuation tokens. Container provisioning, IAM/RBAC, versioning, soft-delete, retention,
-redundancy, and encryption policy remain the application's or cloud operator's responsibility.
+continuation tokens. Store shutdown rejects new operations, closes open download streams, and waits
+for admitted transfers before closing the SDK clients. Container provisioning, IAM/RBAC,
+versioning, soft-delete, retention, redundancy, and encryption policy remain the application's or
+cloud operator's responsibility.
 
 Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
 claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)

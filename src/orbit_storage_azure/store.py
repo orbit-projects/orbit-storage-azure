@@ -125,7 +125,11 @@ class _CountingBody:
 class _AzureBodyReader:
     """Adapt Azure's async chunk iterator to Orbit's explicitly closeable body reader."""
 
-    def __init__(self, downloader: _Downloader, release_transfer_slot: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        downloader: _Downloader,
+        release_transfer_slot: Callable[[_AzureBodyReader], None],
+    ) -> None:
         """Take ownership of the SDK's lazy chunk iterator."""
         self._iterator = downloader.chunks().__aiter__()
         self._release_transfer_slot = release_transfer_slot
@@ -167,7 +171,7 @@ class _AzureBodyReader:
             except Exception:
                 raise StorageOperationError("Azure download stream close failed.") from None
             finally:
-                self._release_transfer_slot()
+                self._release_transfer_slot(self)
 
 
 class AzureBlobObjectStore(ObjectStore):
@@ -195,7 +199,9 @@ class AzureBlobObjectStore(ObjectStore):
         self._service: _ServiceClient | None = None
         self._container: _Container | None = None
         self._client_lock = asyncio.Lock()
+        self._close_lock = asyncio.Lock()
         self._transfer_slots = asyncio.Semaphore(config.max_concurrent_transfers)
+        self._readers: set[_AzureBodyReader] = set()
         self._closed = False
         self._service_closed = False
         self._credential_closed = False
@@ -392,7 +398,13 @@ class AzureBlobObjectStore(ObjectStore):
                 if self._not_found(error):
                     return None
                 raise StorageOperationError("Azure blob download could not be opened.") from None
-            body = _AzureBodyReader(downloader, self._transfer_slots.release)
+            body = _AzureBodyReader(downloader, self._release_reader)
+            async with self._client_lock:
+                if self._closed:
+                    release_slot = False
+                    await body.aclose()
+                    raise StorageOperationError("Azure blob store is closed.")
+                self._readers.add(body)
             release_slot = False
             return StoredObject(info=info, body=body)
         finally:
@@ -402,26 +414,27 @@ class AzureBlobObjectStore(ObjectStore):
     async def delete(self, key: str) -> bool:
         """Delete an object, returning false only if the preceding existence check missed."""
         blob_name = self._key(key)
-        container = await self._get_container()
-        blob = container.get_blob_client(blob_name)
-        try:
-            exists = await blob.exists(timeout=math.ceil(self.config.request_timeout_seconds))
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            raise StorageOperationError("Azure blob existence check failed.") from None
-        if not exists:
-            return False
-        try:
-            await container.delete_blob(
-                blob_name,
-                timeout=math.ceil(self.config.request_timeout_seconds),
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            raise StorageOperationError("Azure blob delete failed.") from None
-        return True
+        async with self._transfer_slots:
+            container = await self._get_container()
+            blob = container.get_blob_client(blob_name)
+            try:
+                exists = await blob.exists(timeout=math.ceil(self.config.request_timeout_seconds))
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                raise StorageOperationError("Azure blob existence check failed.") from None
+            if not exists:
+                return False
+            try:
+                await container.delete_blob(
+                    blob_name,
+                    timeout=math.ceil(self.config.request_timeout_seconds),
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                raise StorageOperationError("Azure blob delete failed.") from None
+            return True
 
     async def list_page(
         self,
@@ -437,64 +450,84 @@ class AzureBlobObjectStore(ObjectStore):
             )
         except Exception:
             raise StorageConfigurationError("Azure blob list request is invalid.") from None
-        container = await self._get_container()
-        try:
-            listing = container.list_blobs(
-                name_starts_with=request.prefix,
-                results_per_page=request.limit,
-                timeout=math.ceil(self.config.request_timeout_seconds),
-            )
-            pages = listing.by_page(continuation_token=request.continuation_token)
-            current = await anext(pages)
-            items: list[ObjectInfo] = []
-            async for properties in current:
-                name = self._value(properties, "name")
-                if not isinstance(name, str):
-                    raise ValueError("Azure list item has no blob name.")
-                items.append(self._info(name, properties))
-            token = pages.continuation_token
-            if token is not None and not isinstance(token, str):
-                raise ValueError("Azure continuation token is invalid.")
-            return ObjectPage(items=tuple(items), continuation_token=token)
-        except StopAsyncIteration:
-            return ObjectPage(items=(), continuation_token=None)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            raise StorageOperationError(
-                "Azure blob listing failed or returned invalid data."
-            ) from None
+        async with self._transfer_slots:
+            container = await self._get_container()
+            try:
+                listing = container.list_blobs(
+                    name_starts_with=request.prefix,
+                    results_per_page=request.limit,
+                    timeout=math.ceil(self.config.request_timeout_seconds),
+                )
+                pages = listing.by_page(continuation_token=request.continuation_token)
+                current = await anext(pages)
+                items: list[ObjectInfo] = []
+                async for properties in current:
+                    name = self._value(properties, "name")
+                    if not isinstance(name, str):
+                        raise ValueError("Azure list item has no blob name.")
+                    items.append(self._info(name, properties))
+                token = pages.continuation_token
+                if token is not None and not isinstance(token, str):
+                    raise ValueError("Azure continuation token is invalid.")
+                return ObjectPage(items=tuple(items), continuation_token=token)
+            except StopAsyncIteration:
+                return ObjectPage(items=(), continuation_token=None)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                raise StorageOperationError(
+                    "Azure blob listing failed or returned invalid data."
+                ) from None
 
     async def aclose(self) -> None:
         """Reject new work and retry only Azure resources whose close has not succeeded."""
-        async with self._client_lock:
-            if self._close_complete:
-                return
-            self._closed = True
-            failure = False
-            if self._service is None:
-                self._service_closed = True
-            elif not self._service_closed:
-                try:
-                    await self._service.close()
-                    self._service_closed = True
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    failure = True
-            if self._credential is None:
-                self._credential_closed = True
-            elif not self._credential_closed:
-                try:
-                    await self._credential.close()
-                    self._credential_closed = True
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    failure = True
-            if failure:
-                raise StorageOperationError("Azure storage client shutdown failed.") from None
-            self._close_complete = True
+        async with self._close_lock:
+            async with self._client_lock:
+                if self._close_complete:
+                    return
+                self._closed = True
+                readers = tuple(self._readers)
+            for reader in readers:
+                await reader.aclose()
+
+            acquired = 0
+            try:
+                for _ in range(self.config.max_concurrent_transfers):
+                    await self._transfer_slots.acquire()
+                    acquired += 1
+                async with self._client_lock:
+                    failure = False
+                    if self._service is None:
+                        self._service_closed = True
+                    elif not self._service_closed:
+                        try:
+                            await self._service.close()
+                            self._service_closed = True
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception:
+                            failure = True
+                    if self._credential is None:
+                        self._credential_closed = True
+                    elif not self._credential_closed:
+                        try:
+                            await self._credential.close()
+                            self._credential_closed = True
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception:
+                            failure = True
+                    if failure:
+                        raise StorageOperationError("Azure storage client shutdown failed.") from None
+                    self._close_complete = True
+            finally:
+                for _ in range(acquired):
+                    self._transfer_slots.release()
+
+    def _release_reader(self, reader: _AzureBodyReader) -> None:
+        """Forget a completed download and release its admitted transfer slot."""
+        self._readers.discard(reader)
+        self._transfer_slots.release()
 
 
 __all__ = ["AzureBlobObjectStore"]

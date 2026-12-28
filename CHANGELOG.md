@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Drain active transfers and close open download streams before shutting down Azure clients.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
   `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed
