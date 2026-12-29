@@ -71,8 +71,8 @@ documents asynchronous upload, list, and chunked download operations.
 
 ## Status
 
-This package is alpha; its API is not stable and it is not yet published. It supports Python
-3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its API may change. It supports Python 3.11 through 3.14. Licensed under
+Apache-2.0.
 
 ## Production validation
 

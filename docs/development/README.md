@@ -54,8 +54,8 @@ dependency set:
   identity selection, TLS, and secret handling. Azure role assignments, network policy, container
   provisioning, retention, redundancy, encryption, and recovery remain deployment responsibilities.
 - Verify package metadata, changelog, README installation instructions, and the optional Core plugin
-  extra match the release artifact. The package is currently alpha; do not describe its API as
-  stable or imply live Azure validation was performed unless the opt-in test was actually run.
+  extra match the release artifact. The package is alpha; do not describe its API as stable or imply
+  live Azure validation was performed unless the opt-in test was actually run.
 
 Live Azure checks are optional and require an explicitly configured disposable account and
 container. Never point them at a shared or production store. When no live check is run, report
