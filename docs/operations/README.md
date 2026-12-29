@@ -16,11 +16,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 `orbit-storage` capability. It lives outside Orbit Core and is installed only by applications that
 select this provider.
 
-```bash
-pip install orbit-projects-storage orbit-storage-azure
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-azure[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin. Direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig

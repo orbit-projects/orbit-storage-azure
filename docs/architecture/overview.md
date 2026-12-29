@@ -6,11 +6,7 @@
 `orbit-storage` capability. It lives outside Orbit Core and is installed only by applications that
 select this provider.
 
-```bash
-pip install orbit-projects-storage orbit-storage-azure
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-azure[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin; direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -70,7 +66,7 @@ Declared dependencies do not mean that optional providers or services are bundle
 
 ## Implementation layout
 
-Representative implementation files in this checkout:
+Implementation modules:
 
 - `src/orbit_storage_azure/__init__.py`
 - `src/orbit_storage_azure/config.py`

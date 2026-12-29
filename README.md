@@ -6,15 +6,8 @@ select this provider.
 `AzureBlobObjectStore` works directly with `orbit-storage`; `AzureBlobStorePlugin` is an optional
 Core integration from `orbit_storage_azure.plugin`.
 
-The contract distribution is `orbit-projects-storage`, built from the `orbit-storage` repository.
-Its Python imports remain under `orbit_storage`.
-
-```bash
-# Run from the Orbit workspace root after checking out these sibling repositories.
-python -m pip install -e ./orbit-storage -e ./orbit-storage-azure
-# For the Core lifecycle plugin, install Core and the optional extra too:
-python -m pip install -e ./orbit-core -e ./orbit-storage -e './orbit-storage-azure[core]'
-```
+The contract's Python imports remain under `orbit_storage`. The optional `[core]` extra adds the
+Core lifecycle plugin; direct object-store use does not require it.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -69,8 +62,6 @@ See the [changelog](CHANGELOG.md) for release history.
 ## Development
 
 ```bash
-python -m pip install -e ../orbit-core
-python -m pip install -e ../orbit-storage
 python -m pip install -e '.[dev]'
 pytest
 ruff check src tests

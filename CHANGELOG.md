@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Remove checkout-specific installation commands from public documentation.
 - Add an opt-in live Azure Blob integration test for streamed upload, download, listing, and deletion.
 - Remove stale local test and build results from the development guide.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
