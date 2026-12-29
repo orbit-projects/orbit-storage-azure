@@ -48,8 +48,10 @@ semaphore. `max_block_size_bytes × max_concurrent_transfers × max_transfer_con
 at 64 MiB to bound SDK block buffering; caller-owned source chunks and downstream consumer buffers
 are outside that budget. Close each download stream promptly so it releases its transfer slot.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+Unit tests use an injected SDK surface to cover adapter behavior. An opt-in integration test
+exercises a configured Azure Blob container with real credentials and network requests; see the
+[development guide](../development/README.md) for setup. The test does not establish production
+account policy or reliability. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 

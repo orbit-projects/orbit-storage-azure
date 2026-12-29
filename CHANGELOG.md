@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Add an opt-in live Azure Blob integration test for streamed upload, download, listing, and deletion.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
   `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed

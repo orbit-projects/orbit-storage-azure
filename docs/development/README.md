@@ -16,7 +16,19 @@ python -m pip install --upgrade 'setuptools>=84.1.0'
 python -m pip_audit --skip-editable --progress-spinner off
 ```
 
-Optional SDKs and live-service tests are described by the package README. Do not run an opt-in live test against a shared or production service unless its own documentation explicitly supports that use.
+The opt-in live Azure test uses the real async SDK and the identity selected by
+`DefaultAzureCredential`. Point it only at a disposable, dedicated container. Set:
+
+| Variable | Purpose |
+| --- | --- |
+| `ORBIT_AZURE_TEST_ACCOUNT_URL` | Blob service URL, such as `https://<account>.blob.core.windows.net`. |
+| `ORBIT_AZURE_TEST_CONTAINER` | Existing container dedicated to integration checks. |
+| `ORBIT_AZURE_TEST_PREFIX` | Dedicated object-name prefix within that container. |
+
+The identity needs permission to create, read, list, and delete blobs within the test scope. The
+container must already exist; the test does not create or remove it. Credentials come from the
+standard Azure Identity chain. The test generates a unique object name and deletes that object in
+cleanup. Do not point it at a shared or production container.
 
 ## Release readiness
 
@@ -43,17 +55,13 @@ dependency set:
   provisioning, retention, redundancy, encryption, and recovery remain deployment responsibilities.
 - Verify package metadata, changelog, README installation instructions, and the optional Core plugin
   extra match the release artifact. The package is currently alpha; do not describe its API as
-  stable or imply that live Azure validation was performed unless that evidence exists.
+  stable or imply live Azure validation was performed unless the opt-in test was actually run.
 
 Live Azure checks are optional and require an explicitly configured disposable account and
-container. Never point them at a shared or production store. When no live check is run, report the
-fake-client and hosted CI evidence separately and leave provider behavior unverified.
+container. Never point them at a shared or production store. When no live check is run, report
+static review, fake-client checks, and provider-backed checks separately; do not claim live
+provider behavior was exercised.
 
 ## Contribution expectations
 
 Add focused regression coverage for behavior changes. Update the README and relevant guide when a contract, configuration option, security property, lifecycle rule, or operational assumption changes. Report the exact versions and services exercised; local checks do not imply hosted CI or release validation.
-
-The current local quality matrix passes on CPython 3.11, 3.12, 3.13, and 3.14: all 9 tests, Ruff
-lint and format checks, strict mypy, and wheel/sdist builds pass on each interpreter. Tests use
-injected clients and credentials; they do not verify Azure role assignments, network behavior,
-storage account configuration, or hosted CI.

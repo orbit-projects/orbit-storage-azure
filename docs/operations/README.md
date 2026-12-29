@@ -65,8 +65,11 @@ Uploads and open download streams share the `max_concurrent_transfers` semaphore
 caller and buffers held by downstream consumers. Always close streamed downloads to return their
 transfer slot.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+The unit suite uses an injected SDK surface for adapter behavior. The opt-in integration test
+performs real operations against a configured Azure Blob container; see the
+[development guide](../development/README.md) for setup and the required identity permissions.
+It does not validate production account policy, network rules, redundancy, retention, or recovery.
+The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 

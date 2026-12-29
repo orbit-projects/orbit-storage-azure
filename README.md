@@ -53,8 +53,10 @@ pairing new bytes with stale metadata. Azure container listing uses bounded page
 continuation tokens. Container provisioning, IAM/RBAC, versioning, soft-delete, retention,
 redundancy, and encryption policy remain the application's or cloud operator's responsibility.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+Unit tests use an injected SDK surface to cover adapter behavior. An opt-in integration test can
+exercise a dedicated Azure Blob container with real credentials and network requests; see the
+[development guide](docs/development/README.md) for its environment variables and permissions.
+The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 
