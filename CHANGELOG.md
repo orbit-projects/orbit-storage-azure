@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Remove stale local test and build results from the development guide.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
   `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed
