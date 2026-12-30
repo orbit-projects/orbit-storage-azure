@@ -6,15 +6,8 @@ select this provider.
 `AzureBlobObjectStore` works directly with `orbit-storage`; `AzureBlobStorePlugin` is an optional
 Core integration from `orbit_storage_azure.plugin`.
 
-The contract distribution is `orbit-projects-storage`, built from the `orbit-storage` repository.
-Its Python imports remain under `orbit_storage`.
-
-```bash
-# Run from the Orbit workspace root after checking out these sibling repositories.
-python -m pip install -e ./orbit-storage -e ./orbit-storage-azure
-# For the Core lifecycle plugin, install Core and the optional extra too:
-python -m pip install -e ./orbit-core -e ./orbit-storage -e './orbit-storage-azure[core]'
-```
+The contract's Python imports remain under `orbit_storage`. The optional `[core]` extra adds the
+Core lifecycle plugin; direct object-store use does not require it.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -53,8 +46,10 @@ pairing new bytes with stale metadata. Azure container listing uses bounded page
 continuation tokens. Container provisioning, IAM/RBAC, versioning, soft-delete, retention,
 redundancy, and encryption policy remain the application's or cloud operator's responsibility.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+Unit tests use an injected SDK surface to cover adapter behavior. An opt-in integration test can
+exercise a dedicated Azure Blob container with real credentials and network requests; see the
+[development guide](docs/development/README.md) for its environment variables and permissions.
+The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 
@@ -67,8 +62,6 @@ See the [changelog](CHANGELOG.md) for release history.
 ## Development
 
 ```bash
-python -m pip install -e ../orbit-core
-python -m pip install -e ../orbit-storage
 python -m pip install -e '.[dev]'
 pytest
 ruff check src tests
@@ -77,6 +70,6 @@ mypy
 
 ## Status
 
-This package is alpha; its API is not stable and it is not yet published. It supports Python
-3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its API may change. It supports Python 3.11 through 3.14. Licensed under
+Apache-2.0.
 

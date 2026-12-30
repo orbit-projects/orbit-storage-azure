@@ -6,11 +6,7 @@
 `orbit-storage` capability. It lives outside Orbit Core and is installed only by applications that
 select this provider.
 
-```bash
-pip install orbit-projects-storage orbit-storage-azure
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-azure[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin; direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -48,40 +44,14 @@ semaphore. `max_block_size_bytes × max_concurrent_transfers × max_transfer_con
 at 64 MiB to bound SDK block buffering; caller-owned source chunks and downstream consumer buffers
 are outside that budget. Close each download stream promptly so it releases its transfer slot.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+Unit tests use an injected SDK surface to cover adapter behavior. An opt-in integration test
+exercises a configured Azure Blob container with real credentials and network requests; see the
+[development guide](../development/README.md) for setup. The test does not establish production
+account policy or reliability. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 
-## Declared dependencies
-
-The following dependency declarations come from the checked-in manifests. Optional groups and development dependencies are called out separately.
-
-### `pyproject.toml`
-- `azure-identity>=1.26,<2`
-- `azure-storage-blob[aio]>=12.31,<13`
-- `orbit-projects-storage>=0.1.0a1,<0.2`
-- Optional `core` extra: `orbit-core>=0.1.0a1,<0.2` for `AzureBlobStorePlugin`.
-- Development dependencies: Core for lifecycle tests, plus pytest, pytest-asyncio, Ruff, and mypy.
-
-Declared dependencies do not mean that optional providers or services are bundled with this package.
-
-## Implementation layout
-
-Representative implementation files in this checkout:
-
-- `src/orbit_storage_azure/__init__.py`
-- `src/orbit_storage_azure/config.py`
-- `src/orbit_storage_azure/plugin.py`
-- `src/orbit_storage_azure/store.py`
-
-## Public contract and scope
-
 ## Status
 
-This package is alpha; its API is not stable and it is not yet published. It supports Python
-3.11 through 3.14. Licensed under Apache-2.0.
-
-## Boundary rules
-
-Keep provider SDKs, credentials, transports, and provider-specific error translation in provider adapters. Keep reusable capability contracts in the matching capability package and lifecycle orchestration in Core. Apply the relevant layer for this repository and preserve the dependency direction shown above.
+This package is alpha and its API may change. It supports Python 3.11 through 3.14. Licensed under
+Apache-2.0.

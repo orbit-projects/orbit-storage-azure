@@ -4,6 +4,12 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Remove manifest and source-tree inventories from the architecture guide.
+
+- Remove checkout-specific installation commands from public documentation.
+- Describe alpha API stability without reporting current publication state.
+- Add an opt-in live Azure Blob integration test for streamed upload, download, listing, and deletion.
+- Remove stale local test and build results from the development guide.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
   `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed

@@ -16,11 +16,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 `orbit-storage` capability. It lives outside Orbit Core and is installed only by applications that
 select this provider.
 
-```bash
-pip install orbit-projects-storage orbit-storage-azure
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-azure[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin. Direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -65,15 +61,18 @@ Uploads and open download streams share the `max_concurrent_transfers` semaphore
 caller and buffers held by downstream consumers. Always close streamed downloads to return their
 transfer slot.
 
-Unit tests use a fake SDK surface. No Azure account, Azurite emulator, or live cloud validation is
-claimed. The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
+The unit suite uses an injected SDK surface for adapter behavior. The opt-in integration test
+performs real operations against a configured Azure Blob container; see the
+[development guide](../development/README.md) for setup and the required identity permissions.
+It does not validate production account policy, network rules, redundancy, retention, or recovery.
+The [Azure async SDK guide](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-python-get-started)
 describes async client ownership; the [SDK API](https://learn.microsoft.com/en-us/python/api/azure-storage-blob/azure.storage.blob.aio?view=azure-python)
 documents asynchronous upload, list, and chunked download operations.
 
 ## Status
 
-This package is alpha; its API is not stable and it is not yet published. It supports Python
-3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its API may change. It supports Python 3.11 through 3.14. Licensed under
+Apache-2.0.
 
 ## Production validation
 
