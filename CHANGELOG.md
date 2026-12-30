@@ -4,6 +4,8 @@ Notable changes to `orbit-storage-azure` are recorded here.
 
 ## Unreleased
 
+- Remove manifest and source-tree inventories from the architecture guide.
+
 - Remove checkout-specific installation commands from public documentation.
 - Describe alpha API stability without reporting current publication state.
 - Add an opt-in live Azure Blob integration test for streamed upload, download, listing, and deletion.
